@@ -15,23 +15,22 @@ PromptRequest CR ──► Operator (watch loop)
                                    └─► patches PromptRequest/status
 ```
 
-- **Operator** (`src/operator.ts`) -- watches for new `PromptRequest` resources and creates a Kubernetes Job for each one.
-- **Runner** (`src/runner.ts`) -- executes inside the Job, calls the requested LLM providers, and patches the result back into the CR status.
+- **Operator** (`cmd/operator/`) -- watches for new `PromptRequest` resources and creates a Kubernetes Job for each one.
+- **Runner** (`cmd/runner/`) -- executes inside the Job, calls the requested LLM providers, and patches the result back into the CR status.
 - **MCP server** (`src/mcp-server.ts`) -- exposes `submit_prompt`, `get_result`, and `list_prompts` tools over stdio.
 
 ## Prerequisites
 
 - Linux with [Podman](https://podman.io/) (rootful)
+- Go 1.24+
 - `make`, `curl`, `perl`
-- Node.js 22+ (for local development / MCP server)
+- Node.js 22+ (for the MCP server only)
 
 The Makefile will download `kind` and `kubectl` automatically.
 
 ## Quick start
 
 ```bash
-npm ci
-
 # Create the kind cluster (3 control-plane, 2 worker nodes).
 # Must run as root because the cluster uses rootful Podman.
 sudo make cluster
@@ -71,6 +70,7 @@ kubectl get pr my-prompt -o yaml    # check status.results
 The MCP server lets Claude Code interact with the cluster:
 
 ```bash
+npm ci
 npm run mcp-server
 ```
 
@@ -109,19 +109,24 @@ All targets that touch the cluster require `sudo`.
 ## Project structure
 
 ```
+cmd/
+  operator/main.go      Watch loop + Job creation
+  runner/main.go        LLM provider calls + status patch
+internal/
+  types/types.go        CRD types and constants
+  k8s/client.go         Kubernetes client helpers
+  providers/providers.go  Claude + OpenAI provider functions
 src/
-  types.ts          CRD types and constants
-  k8s.ts            Kubernetes client helpers
-  operator.ts       Watch loop + Job creation
-  runner.ts         LLM provider calls + status patch
-  mcp-server.ts     MCP tool definitions
+  mcp-server.ts         MCP tool definitions (TypeScript)
+  types.ts              CRD types for MCP server
+  k8s.ts                Kubernetes client for MCP server
 make/
-  app.mk            Build, image loading, deploy targets
-  cluster.mk        Cluster lifecycle
-  kind-create.sh    Kind + Podman workarounds
-  runtime.mk        Podman/f2fs storage setup
-  tools.mk          kind/kubectl download
+  app.mk                Build, image loading, deploy targets
+  cluster.mk            Cluster lifecycle
+  kind-create.sh        Kind + Podman workarounds
+  runtime.mk            Podman/f2fs storage setup
+  tools.mk              kind/kubectl download
 manifests/
-  crd.yaml          PromptRequest CRD
-  operator.yaml     RBAC + Deployment
+  crd.yaml              PromptRequest CRD
+  operator.yaml         RBAC + Deployment
 ```

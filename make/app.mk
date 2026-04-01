@@ -1,10 +1,7 @@
 # Application build and deploy targets
 
-.PHONY: npm-install build-operator build-runner build load-images \
+.PHONY: build-operator build-runner build load-images \
         deploy-crd deploy-operator deploy undeploy create-secret
-
-npm-install: ## Install npm dependencies
-	npm ci
 
 build-operator: ## Build operator container image
 	podman build -f Dockerfile.operator -t promptrequest-operator:dev .
