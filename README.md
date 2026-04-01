@@ -22,7 +22,7 @@ PromptRequest CR ──► Operator (watch loop)
 ## Prerequisites
 
 - Linux with [Podman](https://podman.io/) (rootful)
-- Go 1.24+
+- Go 1.26+
 - `make`, `curl`, `perl`
 - Node.js 22+ (for the MCP server only)
 
