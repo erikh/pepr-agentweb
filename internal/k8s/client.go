@@ -59,6 +59,44 @@ func unstructuredToPR(u *unstructured.Unstructured) (types.PromptRequest, error)
 	return pr, err
 }
 
+func (c *Client) CreatePromptRequest(ctx context.Context, ns, name, prompt string, providers []string) (types.PromptRequest, error) {
+	provs := make([]any, len(providers))
+	for i, p := range providers {
+		provs[i] = p
+	}
+	obj := &unstructured.Unstructured{
+		Object: map[string]any{
+			"apiVersion": types.APIGroup + "/" + types.APIVersion,
+			"kind":       "PromptRequest",
+			"metadata": map[string]any{
+				"name":      name,
+				"namespace": ns,
+			},
+			"spec": map[string]any{
+				"prompt":    prompt,
+				"providers": provs,
+			},
+		},
+	}
+	created, err := c.Dynamic.Resource(types.GVR).Namespace(ns).Create(ctx, obj, metav1.CreateOptions{})
+	if err != nil {
+		return types.PromptRequest{}, err
+	}
+	return unstructuredToPR(created)
+}
+
+func (c *Client) GetPromptRequest(ctx context.Context, ns, name string) (types.PromptRequest, error) {
+	got, err := c.Dynamic.Resource(types.GVR).Namespace(ns).Get(ctx, name, metav1.GetOptions{})
+	if err != nil {
+		return types.PromptRequest{}, err
+	}
+	return unstructuredToPR(got)
+}
+
+func (c *Client) DeletePromptRequest(ctx context.Context, ns, name string) error {
+	return c.Dynamic.Resource(types.GVR).Namespace(ns).Delete(ctx, name, metav1.DeleteOptions{})
+}
+
 func (c *Client) ListPromptRequests(ctx context.Context, ns string) ([]types.PromptRequest, error) {
 	list, err := c.Dynamic.Resource(types.GVR).Namespace(ns).List(ctx, metav1.ListOptions{})
 	if err != nil {
